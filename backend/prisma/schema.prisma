@@ -1,0 +1,90 @@
+// Esquema de base de datos para Estancia (versión backend del editor 3Db).
+// Motor: MySQL. ORM: Prisma.
+//
+// Modelo de datos: un User tiene muchos Project; cada Project tiene muchos
+// Room y cada Room tiene muchos FurnitureItem. Esto es la versión relacional
+// de lo que en el proyecto original (3Db, solo-frontend) vivía como un único
+// blob { rooms, furniture } guardado en localStorage (ver store.js).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  // Ruta pública del archivo de avatar (ej. "/uploads/avatars/xxx.jpg"),
+  // servido como estático desde el propio backend. Null = sin foto, se
+  // muestra la inicial del nombre en el cliente.
+  avatarUrl    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  projects     Project[]
+
+  @@map("users")
+}
+
+model Project {
+  id        String   @id @default(uuid())
+  name      String   @default("Nuevo diseño")
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rooms     Room[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("projects")
+}
+
+// Un cuarto/habitación. width = ancho (eje X), length = largo (eje Z),
+// height = alto. x/z = posición del centro del cuarto en el plano, igual
+// que `makeRoom` en el store.js original.
+model Room {
+  id         String          @id @default(uuid())
+  projectId  String
+  project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name       String          @default("Cuarto")
+  x          Float           @default(0)
+  z          Float           @default(0)
+  width      Float           @default(4)
+  length     Float           @default(4)
+  height     Float           @default(2.7)
+  wallColor  String          @default("#eef2f7")
+  floorColor String          @default("#cdb89a")
+  furniture  FurnitureItem[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([projectId])
+  @@map("rooms")
+}
+
+// Un mueble/objeto dentro de un cuarto. `type` referencia una entrada del
+// catálogo del cliente (ver frontend/src/catalog.js), igual que en el store
+// original — el catálogo en sí no se persiste en DB, solo qué tipo eligió
+// el usuario y cómo lo personalizó (color/posición/rotación/escala).
+model FurnitureItem {
+  id        String   @id @default(uuid())
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  type      String
+  color     String
+  posX      Float    @default(0)
+  posY      Float    @default(0)
+  posZ      Float    @default(0)
+  rotationY Float    @default(0)
+  scale     Float    @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([roomId])
+  @@map("furniture_items")
+}
