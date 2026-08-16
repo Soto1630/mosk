@@ -13,7 +13,7 @@ const allowedOrigins = (process.env.CORS_ORIGIN || '*').split(',').map((o) => o.
 app.use(cors({ origin: allowedOrigins.includes('*') ? true : allowedOrigins }))
 app.use(express.json({ limit: '2mb' }))
 
-app.get('/health', (req, res) => res.json({ ok: true, service: 'estancia-backend' }))
+app.get('/health', (req, res) => res.json({ ok: true, service: 'mosk-backend' }))
 
 // Archivos subidos (avatares) servidos como estáticos, ej.
 // GET /uploads/avatars/<archivo> — público, no requiere auth para leerlos
@@ -28,5 +28,5 @@ app.use(errorHandler)
 
 const PORT = process.env.PORT || 4000
 app.listen(PORT, () => {
-  console.log(`Estancia API escuchando en http://localhost:${PORT}`)
+  console.log(`Mosk API escuchando en http://localhost:${PORT}`)
 })

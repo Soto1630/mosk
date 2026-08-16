@@ -1,4 +1,4 @@
-# Estancia
+# Mosk
 
 Editor de interiores en 3D — versión **con backend** del proyecto original
 `3Db/editor-3d` (que era solo-frontend, React + Vite + Three.js, con guardado

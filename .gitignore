@@ -1,0 +1,26 @@
+# Dependencias (cada paquete tiene las suyas; esto es un respaldo extra)
+node_modules/
+
+# Logs de los servidores locales (backend, Expo, MySQL) — no son código
+*.log
+
+# Secretos / configuración local
+.env
+.env.local
+
+# Subidas de usuarios (avatares) — contenido generado, no código
+backend/uploads/
+
+# Expo / builds
+.expo/
+dist/
+web-build/
+
+# Editor / SO
+.DS_Store
+.vscode/
+
+# Carpetas sueltas de pruebas viejas, no forman parte de Mosk
+/Proyecto/
+/Instancia-3d/
+/mobile/

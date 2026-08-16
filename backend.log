@@ -1,5 +1,0 @@
-Estancia API escuchando en http://localhost:4000
-HttpError: Email o contraseña incorrectos
-    at C:\Users\sotoe\Desktop\estancia-app\backend\src\routes\auth.routes.js:58:23 {
-  status: 401
-}

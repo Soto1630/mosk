@@ -1,4 +1,4 @@
-// Esquema de base de datos para Estancia (versión backend del editor 3Db).
+// Esquema de base de datos para Mosk (versión backend del editor 3Db).
 // Motor: MySQL. ORM: Prisma.
 //
 // Modelo de datos: un User tiene muchos Project; cada Project tiene muchos

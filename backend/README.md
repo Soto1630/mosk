@@ -1,4 +1,4 @@
-# Estancia — Backend
+# Mosk — Backend
 
 API REST en **Node.js + Express**, con **Prisma** como ORM sobre **MySQL**.
 Es el backend de la versión "con nube" del editor 3D de interiores original
@@ -33,14 +33,14 @@ Ver `prisma/schema.prisma` para el detalle exacto de columnas.
 2. Crear la base de datos en MySQL (si no existe):
 
    ```sql
-   CREATE DATABASE estancia CHARACTER SET utf8mb4;
+   CREATE DATABASE mosk CHARACTER SET utf8mb4;
    ```
 
    O con Docker, para levantar un MySQL local rápido:
 
    ```bash
-   docker run --name estancia-mysql -e MYSQL_ROOT_PASSWORD=password \
-     -e MYSQL_DATABASE=estancia -p 3306:3306 -d mysql:8
+   docker run --name mosk-mysql -e MYSQL_ROOT_PASSWORD=password \
+     -e MYSQL_DATABASE=mosk -p 3306:3306 -d mysql:8
    ```
 
 3. Copiar `.env.example` a `.env` y ajustar `DATABASE_URL`, `JWT_SECRET`, etc.:
