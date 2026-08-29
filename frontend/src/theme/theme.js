@@ -37,11 +37,17 @@ export const colors = {
   text: '#26332F',
   textMuted: '#5C6B66',
   textFaint: '#8B9994',
-  onPrimary: '#ffffff',
 
-  primary: '#0E7A9B',
-  primaryDark: '#095E79',
-  primarySoft: 'rgba(14,122,155,0.12)',
+  // Verde turquesa cálido — mismo criterio que la paleta dinámica (ver
+  // theme/palettes.js): `primary` para RELLENOS (botones, FAB, avatar)
+  // siempre con `onPrimary` (oscuro) encima; `primaryDark` es el mismo tono
+  // más oscuro/saturado, para cuando el color va COMO TEXTO/ícono/tinte
+  // suelto sobre el fondo claro de la app (links, spinners, sliders) — el
+  // claro solo no tiene contraste suficiente para eso.
+  primary: '#5BCD9D',
+  primaryDark: '#1F7A54',
+  primarySoft: 'rgba(31,122,84,0.16)',
+  onPrimary: '#1E3A2E',
   accent: '#55C0DE',
 
   mint: '#7ED9B8',

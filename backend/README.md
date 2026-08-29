@@ -1,4 +1,4 @@
-# Mosk — Backend
+# Mosk.space — Backend
 
 API REST en **Node.js + Express**, con **Prisma** como ORM sobre **MySQL**.
 Es el backend de la versión "con nube" del editor 3D de interiores original

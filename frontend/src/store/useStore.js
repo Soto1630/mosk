@@ -114,16 +114,44 @@ export const snapToWall = (rooms, x, z, width) => {
   }
 }
 
+const initialRoom = makeRoom({ name: 'Sala' })
+
 export const useStore = create((set, get) => ({
   projectId: null,
   projectName: 'Nuevo diseño',
   dirty: false,
 
-  rooms: [makeRoom({ id: 'room-1', name: 'Sala' })],
-  selectedRoomId: 'room-1',
+  rooms: [initialRoom],
+  selectedRoomId: initialRoom.id,
   furniture: [],
   selectedId: null,
   orbitEnabled: true,
+
+  // Zoom continuo: Scene3D registra esta función apenas monta (y de nuevo
+  // cada vez que cambia la cámara activa, al pasar de 2D a 3D). Recibe un
+  // factor (>1 acerca, <1 aleja) en vez de ser dos pasos fijos — así sirve
+  // tanto para los botones +/- (factor fijo por toque) como para el
+  // pellizco de 2 dedos (factor incremental por cuadro, ver EditorScreen),
+  // que se maneja con react-native-gesture-handler en vez de dejárselo al
+  // manejo táctil de OrbitControls (el "teletransporte" al hacer zoom era
+  // ese puente táctil de react-three-fiber en nativo, no algo arreglable
+  // solo con zoomSpeed/damping).
+  zoomByFactor: null,
+  setZoomHandler: (zoomByFactor) => set({ zoomByFactor }),
+
+  // Rotación continua (orbitar con 1 dedo): igual patrón que zoomByFactor,
+  // pero manejada 100% a mano con react-native-gesture-handler en vez de
+  // dejarle el gesto de 1 dedo a `OrbitControls.enableRotate` nativo (ver
+  // orbita.md) — el bug era que, al mezclar el pellizco de RNGH con el
+  // "Responder System" que usa react-three-fiber para alimentarle toques a
+  // OrbitControls, después de pellizcar el reconocedor nativo se quedaba con
+  // punteros fantasma y el 1er dedo dejaba de orbitar. Solución: que RNGH
+  // maneje TODOS los gestos de cámara (pan de 1 dedo + pinch de 2), y que
+  // OrbitControls no escuche touches nunca (enableRotate/enablePan/
+  // enableZoom en false) — solo lo usamos como "motor" (target, clamps de
+  // distancia/ángulo, damping) al que le seteamos camera.position a mano.
+  rotateByDelta: null,
+  setRotateHandler: (rotateByDelta) => set({ rotateByDelta }),
 
   // Id del mueble que se está arrastrando en este instante (o null). Es
   // puramente de UI, no se persiste: mientras el usuario arrastra un mueble
@@ -280,7 +308,7 @@ export const useStore = create((set, get) => ({
   loadProject: (data) =>
     set(() => {
       let rooms = Array.isArray(data?.rooms) ? data.rooms : null
-      if (!rooms || !rooms.length) rooms = [makeRoom({ id: 'room-1', name: 'Sala' })]
+      if (!rooms || !rooms.length) rooms = [makeRoom({ name: 'Sala' })]
       rooms = rooms.map((r) => makeRoom(r))
 
       const roomIds = new Set(rooms.map((r) => r.id))
@@ -302,6 +330,12 @@ export const useStore = create((set, get) => ({
 
   setProjectName: (projectName) => set({ projectName, dirty: true }),
 
+  // Actualiza projectId/projectName sin tocar cuartos/muebles — lo usa el
+  // menú del editor después de "Guardar como…" (crea el proyecto en el
+  // backend y acá solo anota el id/nombre que devolvió la API) y "Nuevo
+  // proyecto" (vuelve a null/null antes de resetear el resto).
+  setProjectMeta: (projectId, projectName) => set({ projectId, projectName }),
+
   markSynced: () => set({ dirty: false }),
 
   // Arma el body exacto que espera PUT /api/projects/:id/sync.
@@ -310,15 +344,20 @@ export const useStore = create((set, get) => ({
     return { rooms, furniture }
   },
 
-  resetToBlank: () =>
+  resetToBlank: () => {
+    // Un cuarto con id generado de nuevo cada vez (no uno fijo como
+    // 'room-1'): así "Nuevo proyecto" siempre arranca con una identidad
+    // limpia, igual que crear un cuarto con addRoom().
+    const room = makeRoom({ name: 'Sala' })
     set({
       projectId: null,
       projectName: 'Nuevo diseño',
-      rooms: [makeRoom({ id: 'room-1', name: 'Sala' })],
-      selectedRoomId: 'room-1',
+      rooms: [room],
+      selectedRoomId: room.id,
       furniture: [],
       selectedId: null,
       movingFurnitureId: null,
       dirty: false,
-    }),
+    })
+  },
 }))

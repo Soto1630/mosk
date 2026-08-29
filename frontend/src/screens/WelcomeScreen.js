@@ -2,7 +2,7 @@
 // de la app: la mayoría de la gente va a probar el editor acá mismo, sin
 // cuenta, y recién se le pide iniciar sesión / registrarse cuando quiere
 // guardar su diseño o ver el costo de los muebles (ver authGate.js).
-import { View, Text, Pressable, StyleSheet } from 'react-native'
+import { View, Text, Image, Pressable, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import Button from '../components/ui/Button'
@@ -15,9 +15,7 @@ export default function WelcomeScreen({ navigation }) {
       <SafeAreaView style={styles.flex}>
         <View style={styles.wrap}>
           <View style={styles.hero}>
-            <View style={styles.logo}>
-              <Text style={styles.logoIcon}>📐</Text>
-            </View>
+            <Image source={require('../../assets/mosk-logo.png')} style={styles.logo} resizeMode="cover" />
             <Text style={styles.brand}>Mosk</Text>
             <Text style={styles.tagline}>Diseñá tu espacio en 3D, totalmente gratis</Text>
           </View>
@@ -63,13 +61,9 @@ const styles = StyleSheet.create({
     width: scale(64),
     height: scale(64),
     borderRadius: radius.lg,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginBottom: spacing(4),
     ...shadow.glow,
   },
-  logoIcon: { fontSize: moderateScale(30) },
   brand: { ...type.display, color: colors.text },
   tagline: { ...type.body, color: colors.textMuted, marginTop: spacing(1), textAlign: 'center' },
   card: {
@@ -92,5 +86,5 @@ const styles = StyleSheet.create({
   sepText: { ...type.caption, color: colors.textFaint },
   linkWrap: { alignItems: 'center', marginTop: spacing(1) },
   link: { color: colors.textMuted, fontSize: moderateScale(13.5), fontFamily: fonts.regular },
-  linkStrong: { color: colors.primary, fontFamily: fonts.bold },
+  linkStrong: { color: colors.primaryDark, fontFamily: fonts.bold },
 })

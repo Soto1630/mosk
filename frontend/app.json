@@ -27,7 +27,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Mosk necesita acceso a tus fotos para que elijas una imagen de perfil."
+          "photosPermission": "Mosk.space necesita acceso a tus fotos para que elijas una imagen de perfil."
         }
       ]
     ],

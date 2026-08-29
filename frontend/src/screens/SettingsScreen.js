@@ -5,7 +5,7 @@
 // El color de selección ya no es elegible: en claro es el celeste de
 // siempre, en oscuro es el gris neutro (ex "Completo" de daltonismo) — ver
 // theme/palettes.js.
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native'
+import { View, Text, Image, Pressable, ScrollView, StyleSheet } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Feather from '@expo/vector-icons/Feather'
 import { useAppTheme, THEME_MODES, FONT_SIZES } from '../context/SettingsContext'
@@ -38,7 +38,7 @@ function RadioRow({ colors, type, label, selected, onPress, right }) {
       <Ionicons
         name={selected ? 'radio-button-on' : 'radio-button-off'}
         size={moderateScale(19)}
-        color={selected ? colors.primary : colors.textFaint}
+        color={selected ? colors.primaryDark : colors.textFaint}
       />
       <Text style={[type.body, { color: colors.text, flex: 1 }]}>{label}</Text>
       {right}
@@ -56,7 +56,7 @@ function LinkRow({ colors, type, icon, label, onPress }) {
       style={[styles.linkRow, { borderColor: colors.border, backgroundColor: colors.surface }]}
     >
       <View style={[styles.linkIcon, { backgroundColor: colors.primarySoft }]}>
-        <Feather name={icon} size={moderateScale(16)} color={colors.primary} />
+        <Feather name={icon} size={moderateScale(16)} color={colors.primaryDark} />
       </View>
       <Text style={[type.body, { color: colors.text, flex: 1 }]}>{label}</Text>
       <Ionicons name="chevron-forward" size={moderateScale(18)} color={colors.textFaint} />
@@ -71,6 +71,14 @@ export default function SettingsScreen({ navigation }) {
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
       <ScreenHeader title="Configuración" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.body}>
+        <View style={styles.brandRow}>
+          <Image source={require('../../assets/mosk-logo.png')} style={styles.brandLogo} resizeMode="cover" />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.title, { fontSize: moderateScale(19), color: colors.text }]}>Mosk</Text>
+            <Text style={[type.caption, { color: colors.textMuted, marginTop: 2 }]}>Editor de interiores en 3D</Text>
+          </View>
+        </View>
+
         <SectionCard colors={colors} type={type} title="Tema" subtitle="Automático sigue el modo claro/oscuro de tu celular">
           {THEME_MODES.map((m) => (
             <RadioRow
@@ -104,10 +112,10 @@ export default function SettingsScreen({ navigation }) {
                   }}
                   style={[styles.segment, { borderColor: colors.border, backgroundColor: selected ? colors.primarySoft : colors.surfaceAlt }]}
                 >
-                  <Text style={{ fontSize: moderateScale(14) * f.scale, fontFamily: type.title.fontFamily, color: selected ? colors.primary : colors.text }}>
+                  <Text style={{ fontSize: moderateScale(14) * f.scale, fontFamily: type.title.fontFamily, color: selected ? colors.primaryDark : colors.text }}>
                     Aa
                   </Text>
-                  <Text style={[type.caption, { color: selected ? colors.primary : colors.textMuted, marginTop: 4 }]}>{f.label}</Text>
+                  <Text style={[type.caption, { color: selected ? colors.primaryDark : colors.textMuted, marginTop: 4 }]}>{f.label}</Text>
                 </Pressable>
               )
             })}
@@ -127,6 +135,8 @@ export default function SettingsScreen({ navigation }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing(5), paddingBottom: spacing(14), gap: spacing(4) },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(3), marginBottom: spacing(1) },
+  brandLogo: { width: scale(44), height: scale(44), borderRadius: 14 },
   card: { borderRadius: 20, borderWidth: 1, padding: spacing(4.5) },
   radioRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(2.5), borderWidth: 1.5, borderRadius: 14, padding: spacing(3) },
   swatchRow: { flexDirection: 'row', gap: 6 },

@@ -1,12 +1,15 @@
 // Diálogo centrado para pedir un dato de texto corto (ej. nombre de un
-// proyecto nuevo). React Native no tiene un Alert.prompt multiplataforma
-// (Alert.prompt es solo iOS), así que este es el reemplazo propio, con la
-// misma piel oscura que el resto de la app.
-import { useEffect, useState } from 'react'
-import { Modal, View, Text, Pressable, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
-import Field from './Field'
-import Button from './Button'
-import { colors, radius, spacing, shadow, type } from '../../theme/theme'
+// proyecto). React Native no tiene un Alert.prompt multiplataforma
+// (Alert.prompt es solo iOS), así que este es el reemplazo propio.
+//
+// Autocontenido a propósito (no reusa Field/Button, que siguen con la
+// paleta clara fija porque los usan Login/Registro): así puede seguir el
+// tema dinámico del usuario sin afectar esas pantallas. Hoy solo lo usa
+// EditorScreen ("Guardar como…").
+import { useEffect, useMemo, useState } from 'react'
+import { Modal, View, Text, TextInput, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
+import { useAppTheme } from '../../context/SettingsContext'
+import { spacing } from '../../theme/theme'
 import { moderateScale } from '../../theme/responsive'
 
 export default function PromptModal({
@@ -20,6 +23,8 @@ export default function PromptModal({
   onCancel,
   onSubmit,
 }) {
+  const { colors, type, radius, shadow, fonts } = useAppTheme()
+  const styles = useMemo(() => makeStyles(colors, type, radius, shadow, fonts), [colors, type, radius, shadow, fonts])
   const [value, setValue] = useState(initialValue)
   const [loading, setLoading] = useState(false)
 
@@ -49,21 +54,32 @@ export default function PromptModal({
           <Text style={styles.title}>{title}</Text>
           {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
 
-          <Field
-            label={label}
-            value={value}
-            onChangeText={setValue}
-            placeholder={placeholder}
-            autoFocus
-            maxLength={60}
-            returnKeyType="done"
-            onSubmitEditing={submit}
-            style={styles.field}
-          />
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>{label}</Text>
+            <TextInput
+              value={value}
+              onChangeText={setValue}
+              placeholder={placeholder}
+              placeholderTextColor={colors.textFaint}
+              autoFocus
+              maxLength={60}
+              returnKeyType="done"
+              onSubmitEditing={submit}
+              style={styles.input}
+            />
+          </View>
 
           <View style={styles.btnRow}>
-            <Button label="Cancelar" variant="secondary" onPress={onCancel} style={styles.flex1} />
-            <Button label={confirmLabel} onPress={submit} loading={loading} disabled={!value.trim()} style={styles.flex1} />
+            <Pressable style={({ pressed }) => [styles.btn, styles.btnSecondary, pressed && styles.pressed]} onPress={onCancel}>
+              <Text style={styles.btnSecondaryText}>Cancelar</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.btn, styles.btnPrimary, (!value.trim() || loading) && styles.disabled, pressed && styles.pressed]}
+              onPress={submit}
+              disabled={!value.trim() || loading}
+            >
+              {loading ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Text style={styles.btnPrimaryText}>{confirmLabel}</Text>}
+            </Pressable>
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -71,23 +87,42 @@ export default function PromptModal({
   )
 }
 
-const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(6,7,10,0.6)' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing(6) },
-  card: {
-    width: '100%',
-    maxWidth: 440,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing(5),
-    gap: spacing(4),
-    ...shadow.lg,
-  },
-  title: { ...type.title, fontSize: moderateScale(17), color: colors.text },
-  subtitle: { ...type.body, color: colors.textMuted, marginTop: -spacing(2) },
-  field: { marginTop: spacing(1) },
-  btnRow: { flexDirection: 'row', gap: spacing(2.5) },
-  flex1: { flex: 1 },
-})
+const makeStyles = (colors, type, radius, shadow, fonts) =>
+  StyleSheet.create({
+    backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(6,7,10,0.6)' },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing(6) },
+    card: {
+      width: '100%',
+      maxWidth: 440,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing(5),
+      gap: spacing(4),
+      ...shadow.lg,
+    },
+    title: { ...type.title, fontSize: moderateScale(17), color: colors.text },
+    subtitle: { ...type.body, color: colors.textMuted, marginTop: -spacing(2) },
+    field: { gap: spacing(1.5) },
+    fieldLabel: { ...type.label, color: colors.text },
+    input: {
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing(4),
+      paddingVertical: spacing(3),
+      fontSize: moderateScale(14.5),
+      fontFamily: fonts.regular,
+      color: colors.text,
+    },
+    btnRow: { flexDirection: 'row', gap: spacing(2.5) },
+    btn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing(3.5), borderRadius: radius.md },
+    btnSecondary: { backgroundColor: colors.surfaceAlt },
+    btnSecondaryText: { ...type.subtitle, fontSize: moderateScale(14), color: colors.text },
+    btnPrimary: { backgroundColor: colors.primary, ...shadow.glow },
+    btnPrimaryText: { ...type.subtitle, fontSize: moderateScale(14), color: colors.onPrimary },
+    disabled: { opacity: 0.5 },
+    pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  })

@@ -13,7 +13,7 @@ const ICONS = { success: '✓', error: '⚠️', info: 'ℹ️' }
 const TONES = {
   success: { bg: colors.successSoft, fg: colors.success },
   error: { bg: colors.dangerSoft, fg: colors.danger },
-  info: { bg: colors.primarySoft, fg: colors.primary },
+  info: { bg: colors.primarySoft, fg: colors.primaryDark },
 }
 
 export function ToastProvider({ children }) {

@@ -3,11 +3,8 @@
 // menta) es la misma que ya usaba toda la app.
 //
 // El color de selección (`primary`/`primaryDark`/`primarySoft` — el que usan
-// los estados "seleccionado": radio, pestaña activa, fila resaltada, etc.)
-// ya no es elegible por el usuario: en claro sigue siendo el celeste de
-// siempre, y en oscuro es el gris neutro que antes era la opción "Completo"
-// de daltonismo (acromatopsia) — pedido explícito, para que el oscuro no
-// dependa de matiz.
+// los estados "seleccionado": radio, pestaña activa, fila resaltada, botón
+// de menú, etc.) ya no es elegible por el usuario, son estos dos fijos.
 
 const LIGHT_BASE = {
   bg: '#F8FBFA',
@@ -21,7 +18,6 @@ const LIGHT_BASE = {
   text: '#26332F',
   textMuted: '#5C6B66',
   textFaint: '#8B9994',
-  onPrimary: '#ffffff',
   accent: '#55C0DE',
   mint: '#7ED9B8',
   sky: '#55C0DE',
@@ -48,7 +44,6 @@ const DARK_BASE = {
   text: '#F2F2F2',
   textMuted: '#ABABAB',
   textFaint: '#757575',
-  onPrimary: '#ffffff',
   accent: '#7ED9B8',
   mint: '#7ED9B8',
   sky: '#55C0DE',
@@ -59,21 +54,21 @@ const DARK_BASE = {
   gold: '#F0D18A',
 }
 
-// Color de selección fijo por esquema — ya no es una lista de presets
-// elegibles, son estos dos nada más.
-const SELECTION_COLOR = {
-  light: '#0E7A9B', // celeste de siempre
-  dark: '#A6A6A6', // gris neutro (ex "Completo" de daltonismo)
-}
-
-const darken = (hex, amount = 0.18) => {
-  const n = parseInt(hex.slice(1), 16)
-  const clamp = (c) => Math.max(0, Math.min(255, Math.round(c * (1 - amount))))
-  const r = clamp((n >> 16) & 255)
-  const g = clamp((n >> 8) & 255)
-  const b = clamp(n & 255)
-  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`
-}
+// Verde turquesa cálido — mismo en claro y oscuro (no varía por tema). El
+// primer intento (#B8E8CE) era demasiado pastel/desaturado ("aguado"): este
+// sube la saturación para que se vea sólido/opaco en vez de lavado (#45C992),
+// y después se aclaró un toque más a pedido (#5BCD9D) — manteniendo la
+// saturación, no volviendo a pastel.
+//   - MINT       → `primary`: relleno de superficies (botones, FAB, chip
+//     activo, pestaña activa) — siempre junto con `onPrimary` (oscuro)
+//     encima.
+//   - MINT_TEXT  → `primaryDark`: el mismo tono pero más oscuro/saturado,
+//     para cuando el color va COMO TEXTO/ícono/tinte de slider directo
+//     sobre el fondo (links, valores destacados, spinners) — con MINT solo
+//     ahí no hay contraste suficiente para leerse.
+const MINT = '#5BCD9D'
+const MINT_TEXT = '#1F7A54'
+const MINT_ON = '#1E3A2E'
 
 const toRgba = (hex, alpha) => {
   const n = parseInt(hex.slice(1), 16)
@@ -82,12 +77,11 @@ const toRgba = (hex, alpha) => {
 
 export const getPalette = (scheme) => {
   const base = scheme === 'dark' ? DARK_BASE : LIGHT_BASE
-  const primary = scheme === 'dark' ? SELECTION_COLOR.dark : SELECTION_COLOR.light
-  const primaryDark = scheme === 'dark' ? SELECTION_COLOR.light : darken(SELECTION_COLOR.light)
   return {
     ...base,
-    primary,
-    primaryDark,
-    primarySoft: toRgba(primary, scheme === 'dark' ? 0.18 : 0.12),
+    primary: MINT,
+    primaryDark: MINT_TEXT,
+    primarySoft: toRgba(MINT_TEXT, 0.16),
+    onPrimary: MINT_ON,
   }
 }

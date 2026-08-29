@@ -194,7 +194,7 @@ const makeStyles = (colors, type, radius, shadow, fonts) =>
       ...shadow.glow,
     },
     avatarImg: { width: '100%', height: '100%' },
-    avatarText: { color: '#fff', fontSize: moderateScale(32), fontFamily: fonts.extraBold },
+    avatarText: { color: colors.onPrimary, fontSize: moderateScale(32), fontFamily: fonts.extraBold },
     avatarOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
     editBadge: {
       position: 'absolute',
@@ -212,7 +212,7 @@ const makeStyles = (colors, type, radius, shadow, fonts) =>
     },
     name: { ...type.title, fontSize: moderateScale(19), color: colors.text },
     email: { ...type.body, color: colors.textMuted },
-    copyHint: { color: colors.primary, fontFamily: fonts.bold },
+    copyHint: { color: colors.primaryDark, fontFamily: fonts.bold },
     statsRow: { flexDirection: 'row', gap: spacing(3) },
     statCard: {
       flex: 1,
@@ -224,7 +224,7 @@ const makeStyles = (colors, type, radius, shadow, fonts) =>
       borderWidth: 1,
       borderColor: colors.border,
     },
-    statValue: { fontSize: moderateScale(20), fontFamily: fonts.extraBold, color: colors.primary },
+    statValue: { fontSize: moderateScale(20), fontFamily: fonts.extraBold, color: colors.primaryDark },
     statLabel: { ...type.caption, color: colors.textMuted },
     since: { ...type.caption, color: colors.textFaint, textAlign: 'center' },
     logoutBtn: { marginTop: spacing(1) },

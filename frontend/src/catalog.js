@@ -62,3 +62,19 @@ export const CATALOG = [
 ]
 
 export const getDef = (type) => CATALOG.find((c) => c.type === type) ?? CATALOG[0]
+
+// Tienda de referencia para cada mueble (portado de mockListing en
+// StoreView.jsx del proyecto original) — no hay integración real con
+// tiendas todavía, así que se asigna de forma determinística según el
+// `type`: el mismo mueble siempre muestra la misma tienda, no cambia en
+// cada render ni entre pantallas (catálogo del editor y pestaña Tiendas
+// usan esta misma función).
+const STORES = ['CasaViva', 'Nórdico Home', 'Loft & Co.', 'Raíz Muebles', 'Interior Sur', 'Muebles del Valle']
+
+const hashStr = (s) => {
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
+  return h
+}
+
+export const storeFor = (type) => STORES[hashStr(type) % STORES.length]

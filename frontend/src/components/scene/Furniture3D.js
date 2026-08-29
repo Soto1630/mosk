@@ -438,6 +438,14 @@ export default function Furniture3D({ item }) {
   const isDoor = item.type === 'puerta'
   const isWallMounted = isWindow || isDoor
 
+  // El objeto de three.js se mueve directo por acá (groupRef) mientras se
+  // arrastra, SIN pasar por el store en cada frame: si cada pointermove
+  // llamara a `update()`, cada toque dispararía un re-render de la lista
+  // completa de muebles (Zustand crea un array nuevo en cada updateFurniture)
+  // — eso satura el hilo de JS y el mueble "salta" en vez de seguir el dedo.
+  // Recién al soltar (endDrag) se confirma la posición final en el store.
+  const groupRef = useRef(null)
+
   // Igual mecanismo que el original: al tocar el mueble se captura ese
   // puntero (setPointerCapture) para que OrbitControls no reciba sus
   // eventos de movimiento — así arrastrar el objeto no pelea con el gesto
@@ -454,6 +462,7 @@ export default function Furniture3D({ item }) {
     start: new Vector3(),
     offset: new Vector3(),
     floorPlane: new Plane(new Vector3(0, 1, 0), 0),
+    pending: null, // { position, rotationY?, roomId } — se confirma al soltar
   })
 
   const onPointerDown = (e) => {
@@ -462,6 +471,7 @@ export default function Furniture3D({ item }) {
     e.target.setPointerCapture?.(e.pointerId)
     drag.current.active = true
     drag.current.moved = false
+    drag.current.pending = null
 
     const floorHit = new Vector3()
     if (e.ray.intersectPlane(drag.current.floorPlane, floorHit)) {
@@ -497,11 +507,12 @@ export default function Furniture3D({ item }) {
     if (isWallMounted) {
       const snap = snapToWall(rooms, hit.x - drag.current.offset.x, hit.z - drag.current.offset.z, fw * s)
       if (!snap) return
-      update(item.id, {
-        position: { ...snap.position, y: isWindow ? item.position.y : 0 },
-        rotationY: snap.rotationY,
-        roomId: snap.room.id,
-      })
+      const position = { ...snap.position, y: isWindow ? item.position.y : 0 }
+      drag.current.pending = { position, rotationY: snap.rotationY, roomId: snap.room.id }
+      if (groupRef.current) {
+        groupRef.current.position.set(position.x, position.y, position.z)
+        groupRef.current.rotation.y = snap.rotationY
+      }
       return
     }
 
@@ -509,13 +520,22 @@ export default function Furniture3D({ item }) {
     const x = clamp(snapGrid(hit.x - drag.current.offset.x), b.minX + mx, b.maxX - mx)
     const z = clamp(snapGrid(hit.z - drag.current.offset.z), b.minZ + mz, b.maxZ - mz)
     const owner = nearestRoom(rooms, x, z)
-    update(item.id, { position: { x, y: 0, z }, roomId: owner?.id ?? item.roomId })
+    drag.current.pending = { position: { x, y: 0, z }, roomId: owner?.id ?? item.roomId }
+    if (groupRef.current) groupRef.current.position.set(x, 0, z)
   }
 
   const endDrag = (e) => {
     if (!drag.current.active) return
+    // Sin esto el evento sigue de largo hacia el piso del cuarto (que está
+    // justo debajo) y su propio onPointerUp deselecciona todo apenas soltás
+    // el dedo — el panel aparecía un instante y enseguida desaparecía.
+    e.stopPropagation()
     drag.current.active = false
-    if (drag.current.moved) setMovingFurniture(null)
+    if (drag.current.moved) {
+      setMovingFurniture(null)
+      if (drag.current.pending) update(item.id, drag.current.pending)
+    }
+    drag.current.pending = null
     try {
       e.target.releasePointerCapture?.(e.pointerId)
     } catch {
@@ -526,6 +546,7 @@ export default function Furniture3D({ item }) {
 
   return (
     <group
+      ref={groupRef}
       position={isWindow ? [item.position.x, item.position.y, item.position.z] : [item.position.x, 0, item.position.z]}
       rotation={[0, item.rotationY, 0]}
       scale={item.scale}

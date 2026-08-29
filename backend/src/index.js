@@ -28,5 +28,5 @@ app.use(errorHandler)
 
 const PORT = process.env.PORT || 4000
 app.listen(PORT, () => {
-  console.log(`Mosk API escuchando en http://localhost:${PORT}`)
+  console.log(`Mosk.space API escuchando en http://localhost:${PORT}`)
 })

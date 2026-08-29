@@ -2,7 +2,9 @@
 // original — @react-three/drei expone OrbitControls/Grid/OrthographicCamera
 // también para nativo (campo "react-native" en su package.json), así que
 // esto es casi un calco del original.
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { Spherical, Vector3 } from 'three'
+import { useThree } from '@react-three/fiber'
 import { OrbitControls, Grid, OrthographicCamera, Sky } from '@react-three/drei'
 import { useStore, roomsBounds } from '../../store/useStore'
 import RoomMesh3D from './RoomMesh3D'
@@ -17,6 +19,63 @@ export default function Scene3D({ view2d }) {
   const selectedRoomId = useStore((s) => s.selectedRoomId)
   const selectRoom = useStore((s) => s.selectRoom)
   const select = useStore((s) => s.select)
+  const setZoomHandler = useStore((s) => s.setZoomHandler)
+  const setRotateHandler = useStore((s) => s.setRotateHandler)
+  const camera = useThree((s) => s.camera)
+  const controlsRef = useRef(null)
+
+  // Zoom: en 2D mueve el zoom de la cámara ortográfica, en 3D acerca/aleja
+  // la cámara hacia el punto que está mirando (dolly) — se registra de
+  // nuevo cada vez que cambia la cámara activa (al pasar de 2D a 3D o
+  // viceversa). `factor` > 1 acerca, < 1 aleja: lo usan los botones +/- de
+  // EditorScreen (factor fijo) y el pellizco de 2 dedos (factor incremental
+  // por cuadro, ver EditorScreen) — ninguno de los dos pasa por el touch
+  // nativo de OrbitControls (enableZoom siempre en false, más abajo).
+  //
+  // Rotar: mismo patrón, pero para orbitar con 1 dedo (ver EditorScreen —
+  // Gesture.Pan). Recibe el delta en píxeles del gesto de este cuadro y
+  // rota manualmente el offset cámara→target en coordenadas esféricas.
+  // OrbitControls nunca escucha touches (enableRotate/enablePan/enableZoom
+  // en false, más abajo) — solo actúa como "motor" al que le pedimos
+  // `update()` después de mover la cámara a mano, así siguen aplicándose
+  // sus clamps (minDistance/maxDistance/maxPolarAngle) y el target
+  // configurado, sin que su propio reconocedor de gestos nativo participe
+  // (esa mezcla con el pellizco de RNGH era la causa del bug documentado en
+  // orbita.md: después de pellizcar, orbitar con 1 dedo dejaba de responder).
+  const ROTATE_SPEED = 0.0065
+  useEffect(() => {
+    const zoomByFactor = (factor) => {
+      const controls = controlsRef.current
+      if (!camera || !controls) return
+      if (camera.isOrthographicCamera) {
+        camera.zoom = Math.min(140, Math.max(15, camera.zoom * factor))
+        camera.updateProjectionMatrix()
+      } else {
+        const offset = camera.position.clone().sub(controls.target)
+        const dist = Math.min(60, Math.max(2, offset.length() / factor))
+        offset.setLength(dist)
+        camera.position.copy(controls.target).add(offset)
+      }
+      controls.update()
+    }
+    setZoomHandler(zoomByFactor)
+
+    const spherical = new Spherical()
+    const offset = new Vector3()
+    const rotateByDelta = (dx, dy) => {
+      const controls = controlsRef.current
+      if (!camera || !controls || camera.isOrthographicCamera) return
+      offset.copy(camera.position).sub(controls.target)
+      spherical.setFromVector3(offset)
+      spherical.theta -= dx * ROTATE_SPEED
+      spherical.phi -= dy * ROTATE_SPEED
+      spherical.makeSafe()
+      offset.setFromSpherical(spherical)
+      camera.position.copy(controls.target).add(offset)
+      controls.update()
+    }
+    setRotateHandler(rotateByDelta)
+  }, [camera, setZoomHandler, setRotateHandler])
 
   const b = roomsBounds(rooms)
   const span = Math.max(b.maxX - b.minX, b.maxZ - b.minZ)
@@ -41,11 +100,11 @@ export default function Scene3D({ view2d }) {
     []
   )
 
-  const target = useMemo(() => {
-    const bb = roomsBounds(rooms)
-    return [bb.cx, view2d ? 0 : 0.5, bb.cz]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rooms.length, view2d])
+  // Antes solo se recalculaba si cambiaba la CANTIDAD de cuartos — si movías
+  // o agrandabas el único cuarto (sliders de posición/medidas en RoomPanel),
+  // la cámara seguía mirando al centro viejo. `b` ya viene calculado arriba,
+  // no hace falta llamar roomsBounds(rooms) de nuevo acá adentro.
+  const target = useMemo(() => [b.cx, view2d ? 0 : 0.5, b.cz], [b.cx, b.cz, view2d])
 
   return (
     <>
@@ -131,11 +190,27 @@ export default function Scene3D({ view2d }) {
       ))}
 
       <OrbitControls
+        ref={controlsRef}
         key={view2d ? '2d' : '3d'}
         makeDefault
         enabled={orbitEnabled}
-        enablePan
-        enableRotate={!view2d}
+        // Ningún gesto de cámara pasa por el touch nativo de OrbitControls
+        // (rotar/pan/zoom, los tres en false) — react-native-gesture-handler
+        // maneja el pellizco (zoom) y el pan de 1 dedo (rotar) a mano, vía
+        // los handlers `zoomByFactor`/`rotateByDelta` registrados arriba
+        // (ver EditorScreen.js). OrbitControls queda solo como "motor" al
+        // que le seteamos camera.position y le pedimos update(): sigue
+        // aplicando target/damping/clamps (minDistance/maxDistance/
+        // maxPolarAngle), pero su propio reconocedor de gestos nativo nunca
+        // se activa. Esto es intencional — mezclarlo con el reconocedor de
+        // RNGH (dos sistemas de touch nativos separados, compitiendo por
+        // los mismos dedos) era la causa del bug documentado en orbita.md:
+        // después de pellizcar, orbitar con 1 dedo dejaba de responder.
+        enableRotate={false}
+        enablePan={false}
+        enableZoom={false}
+        enableDamping
+        dampingFactor={0.12}
         target={target}
         maxPolarAngle={view2d ? Math.PI : Math.PI / 2.05}
         minDistance={2}

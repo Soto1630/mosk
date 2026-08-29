@@ -9,7 +9,9 @@ const VARIANTS = {
   primary: { bg: colors.primary, fg: colors.onPrimary, shadow: shadow.glow },
   secondary: { bg: colors.surfaceAlt, fg: colors.text, shadow: null },
   danger: { bg: colors.dangerSoft, fg: colors.danger, shadow: null },
-  ghost: { bg: 'transparent', fg: colors.primary, shadow: null },
+  // texto suelto sobre fondo claro: colors.primary es demasiado pálido para
+  // leerse acá, usa la variante más saturada (ver theme/theme.js).
+  ghost: { bg: 'transparent', fg: colors.primaryDark, shadow: null },
 }
 
 export default function Button({

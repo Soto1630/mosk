@@ -1,18 +1,26 @@
-// Tab bar inferior para usuarios logueados — 3 secciones nada más, como se
-// pidió: Inicio (izquierda), Crear (centro, reemplaza al viejo botón
-// flotante "+ Nuevo diseño" de la lista) y Perfil (derecha). El editor 3D
-// vive fuera de este navegador (ver App.js): es una pantalla del Stack
-// padre, así que al abrir un proyecto el tab bar desaparece solo — no hace
-// falta ocultarlo a mano.
-import { useMemo } from 'react'
+// Tab bar inferior para usuarios logueados — 3 secciones (basado en
+// mosc.space): Tiendas (izquierda), Editor/Cuarto (centro, arranca acá) y
+// Perfil (derecha).
+//
+// Rediseño: "dock" opaco en el gradiente verde de marca (colors.primary →
+// colors.primaryDark, el mismo tono en claro y oscuro — ver theme/
+// palettes.js) en vez del panel glass neutro que tenía antes. Los íconos
+// van blancos por default; la pestaña activa vive dentro de una píldora
+// blanca que se desliza con spring entre las 3 posiciones (Animated, sin
+// dependencias nuevas), y el ícono/label adentro de esa píldora pasa a
+// negro — así el contraste es siempre alto sin depender del tema. Cada
+// toque además da un rebote de escala breve (presioná → 0.86 → spring de
+// vuelta a 1) para que se sienta con más "peso" que un simple cambio de
+// color.
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { View, Image, Pressable, Text, StyleSheet, Platform } from 'react-native'
-import { BlurView } from 'expo-blur'
+import { View, Image, Pressable, Text, StyleSheet, Animated } from 'react-native'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Ionicons from '@expo/vector-icons/Ionicons'
 import Feather from '@expo/vector-icons/Feather'
-import HomeScreen from '../screens/HomeScreen'
-import CreateDesignScreen from '../screens/CreateDesignScreen'
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons'
+import ShopScreen from '../screens/ShopScreen'
+import EditorScreen from '../screens/EditorScreen'
 import ProfileScreen from '../screens/ProfileScreen'
 import { useAuth } from '../context/AuthContext'
 import { useAppTheme } from '../context/SettingsContext'
@@ -23,17 +31,55 @@ import { scale, moderateScale } from '../theme/responsive'
 
 const Tab = createBottomTabNavigator()
 
+const TAB_ORDER = ['Shop', 'Editor', 'Profile']
+const TAB_LABEL = { Shop: 'Tiendas', Editor: 'Cuarto', Profile: 'Perfil' }
+const TAB_ICON = {
+  Shop: (color) => <Feather name="shopping-bag" size={moderateScale(19)} color={color} />,
+  Editor: (color) => <MaterialCommunityIcons name="sofa-outline" size={moderateScale(21)} color={color} />,
+}
+
+// Fijos a propósito (no colors.text/onPrimary): el dock es una superficie de
+// MARCA, siempre en el mismo verde — no una superficie más del tema — así
+// que el contraste blanco/negro encima tampoco depende de claro u oscuro.
+const ICON_OFF = '#FFFFFF'
+const ICON_ON = '#12261C'
+
 function CustomTabBar({ state, navigation }) {
   const insets = useSafeAreaInsets()
   const { user } = useAuth()
-  const { colors, radius, shadow, fonts, scheme } = useAppTheme()
-  const styles = useMemo(() => makeStyles(colors, radius, shadow, fonts), [colors, radius, shadow, fonts])
+  const { colors, radius, fonts } = useAppTheme()
+  const styles = useMemo(() => makeStyles(colors, radius, fonts), [colors, radius, fonts])
   const avatarUri = resolveMediaUrl(user?.avatarUrl)
   const focusedName = state.routes[state.index].name
   const routeFor = (name) => state.routes.find((r) => r.name === name)
+  const activeIndex = Math.max(0, TAB_ORDER.indexOf(focusedName))
 
-  const go = (name) => {
+  // Ancho de un ítem, medido en runtime (la barra es 82% de pantalla con un
+  // máximo — no hay un valor fijo en píxeles) para poder animar la píldora
+  // a una posición exacta en vez de un porcentaje aproximado.
+  const [itemWidth, setItemWidth] = useState(0)
+  const indicator = useRef(new Animated.Value(activeIndex)).current
+  const pressScale = useRef(TAB_ORDER.map(() => new Animated.Value(1))).current
+
+  useEffect(() => {
+    Animated.spring(indicator, {
+      toValue: activeIndex,
+      useNativeDriver: true,
+      friction: 9,
+      tension: 70,
+    }).start()
+  }, [activeIndex, indicator])
+
+  const bounce = (index) => {
+    Animated.sequence([
+      Animated.timing(pressScale[index], { toValue: 0.86, duration: 80, useNativeDriver: true }),
+      Animated.spring(pressScale[index], { toValue: 1, useNativeDriver: true, friction: 5, tension: 140 }),
+    ]).start()
+  }
+
+  const go = (name, index) => {
     haptics.tap()
+    bounce(index)
     const route = routeFor(name)
     const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
     if (focusedName !== name && !event.defaultPrevented) navigation.navigate(name)
@@ -41,76 +87,90 @@ function CustomTabBar({ state, navigation }) {
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, spacing(2)) }]} pointerEvents="box-none">
-      <BlurView intensity={Platform.OS === 'ios' ? 60 : 90} tint={scheme === 'dark' ? 'dark' : 'light'} style={styles.bar}>
-        <Pressable onPress={() => go('Home')} hitSlop={8} style={styles.item}>
-          <Feather name="home" size={moderateScale(22)} color={focusedName === 'Home' ? colors.primary : colors.textMuted} />
-          <Text style={[styles.label, focusedName === 'Home' && styles.labelActive]}>Inicio</Text>
-        </Pressable>
-
-        <View style={styles.centerSpacer} />
-
-        <Pressable onPress={() => go('Profile')} hitSlop={8} style={styles.item}>
-          {avatarUri ? (
-            <Image source={{ uri: avatarUri }} style={styles.avatarIcon} />
-          ) : (
-            <Feather name="user" size={moderateScale(22)} color={focusedName === 'Profile' ? colors.primary : colors.textMuted} />
+      <LinearGradient colors={[colors.primary, colors.primaryDark]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.bar}>
+        <View style={styles.row} onLayout={(e) => setItemWidth(e.nativeEvent.layout.width / TAB_ORDER.length)}>
+          {itemWidth > 0 && (
+            <Animated.View
+              style={[
+                styles.indicator,
+                {
+                  width: itemWidth - spacing(2),
+                  transform: [
+                    {
+                      translateX: indicator.interpolate({
+                        inputRange: [0, 1, 2],
+                        outputRange: [spacing(1), itemWidth + spacing(1), itemWidth * 2 + spacing(1)],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
           )}
-          <Text style={[styles.label, focusedName === 'Profile' && styles.labelActive]}>Perfil</Text>
-        </Pressable>
-      </BlurView>
 
-      <View style={styles.createBtnWrap} pointerEvents="box-none">
-        <Pressable onPress={() => go('Create')} hitSlop={10} style={({ pressed }) => [styles.createBtn, pressed && styles.createBtnPressed]}>
-          <Ionicons name="add" size={moderateScale(28)} color={colors.onPrimary} />
-        </Pressable>
-      </View>
+          {TAB_ORDER.map((name, index) => {
+            const active = focusedName === name
+            const iconColor = active ? ICON_ON : ICON_OFF
+            return (
+              <Pressable key={name} onPress={() => go(name, index)} hitSlop={8} style={styles.item}>
+                <Animated.View style={[styles.itemInner, { transform: [{ scale: pressScale[index] }] }]}>
+                  {name === 'Profile' ? (
+                    avatarUri ? (
+                      <Image source={{ uri: avatarUri }} style={[styles.avatarIcon, { borderColor: iconColor }]} />
+                    ) : (
+                      <Feather name="user" size={moderateScale(19)} color={iconColor} />
+                    )
+                  ) : (
+                    TAB_ICON[name](iconColor)
+                  )}
+                  <Text style={[styles.label, { color: iconColor }, active && styles.labelActive]}>{TAB_LABEL[name]}</Text>
+                </Animated.View>
+              </Pressable>
+            )
+          })}
+        </View>
+      </LinearGradient>
     </View>
   )
 }
 
 export default function MainTabs() {
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false }} tabBar={(props) => <CustomTabBar {...props} />}>
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Create" component={CreateDesignScreen} />
+    <Tab.Navigator initialRouteName="Editor" screenOptions={{ headerShown: false }} tabBar={(props) => <CustomTabBar {...props} />}>
+      <Tab.Screen name="Shop" component={ShopScreen} />
+      <Tab.Screen name="Editor" component={EditorScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   )
 }
 
-const makeStyles = (colors, radius, shadow, fonts) =>
+const makeStyles = (colors, radius, fonts) =>
   StyleSheet.create({
     wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
     bar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      width: '86%',
-      maxWidth: 380,
+      width: '82%',
+      maxWidth: 360,
       borderRadius: radius.pill,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surfaceGlass,
       paddingVertical: spacing(2.5),
-      paddingHorizontal: spacing(4),
-      overflow: 'hidden',
-      ...shadow.md,
+      paddingHorizontal: spacing(2),
+      shadowColor: colors.primaryDark,
+      shadowOpacity: 0.4,
+      shadowRadius: 20,
+      shadowOffset: { width: 0, height: 10 },
+      elevation: 12,
     },
-    item: { flex: 1, alignItems: 'center', gap: 3 },
-    centerSpacer: { width: scale(56) },
-    avatarIcon: { width: scale(22), height: scale(22), borderRadius: radius.pill },
-    label: { fontSize: moderateScale(10.5), fontFamily: fonts.semiBold, color: colors.textMuted },
-    labelActive: { color: colors.primary, fontFamily: fonts.bold },
-    createBtnWrap: { position: 'absolute', top: -scale(16), left: 0, right: 0, alignItems: 'center' },
-    createBtn: {
-      width: scale(56),
-      height: scale(56),
+    row: { flexDirection: 'row', alignItems: 'center' },
+    indicator: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      left: 0,
       borderRadius: radius.pill,
-      backgroundColor: colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 4,
-      borderColor: colors.bg,
-      ...shadow.glow,
+      backgroundColor: '#FFFFFF',
     },
-    createBtnPressed: { opacity: 0.88, transform: [{ scale: 0.96 }] },
+    item: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    itemInner: { alignItems: 'center', gap: 3, paddingVertical: spacing(1.5) },
+    avatarIcon: { width: scale(19), height: scale(19), borderRadius: radius.pill, borderWidth: 1.5 },
+    label: { fontSize: moderateScale(10), fontFamily: fonts.semiBold },
+    labelActive: { fontFamily: fonts.bold },
   })

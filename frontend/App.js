@@ -20,6 +20,7 @@ import LoginScreen from './src/screens/LoginScreen'
 import RegisterScreen from './src/screens/RegisterScreen'
 import EditorScreen from './src/screens/EditorScreen'
 import MainTabs from './src/navigation/MainTabs'
+import ProductDetailScreen from './src/screens/ProductDetailScreen'
 import SettingsScreen from './src/screens/SettingsScreen'
 import TermsScreen from './src/screens/TermsScreen'
 import HelpScreen from './src/screens/HelpScreen'
@@ -44,13 +45,14 @@ function RootNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {isAuthenticated ? (
         <>
-          {/* Las 3 secciones (Inicio / Crear / Perfil) viven dentro de
-              MainTabs. Editor, Settings y lo que cuelga de Configuración
+          {/* Las 3 secciones (Tiendas / Cuarto-Editor / Perfil) viven dentro
+              de MainTabs — el editor es una pestaña más, con el tab bar
+              siempre visible. Settings y lo que cuelga de Configuración
               quedan afuera, como pantallas del Stack: al abrirlas se
-              pushean sobre los tabs y el tab bar desaparece solo (no
-              forman parte de ese navegador). */}
+              pushean encima y tapan el tab bar (no forman parte de ese
+              navegador). */}
           <Stack.Screen name="MainTabs" component={MainTabs} />
-          <Stack.Screen name="Editor" component={EditorScreen} />
+          <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
           <Stack.Screen name="Settings" component={SettingsScreen} />
           <Stack.Screen name="Terms" component={TermsScreen} />
           <Stack.Screen name="Help" component={HelpScreen} />

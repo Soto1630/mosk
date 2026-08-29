@@ -1,15 +1,16 @@
 // Catálogo de muebles, portado de CatalogBar.jsx.
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { View, Text, Pressable, FlatList, StyleSheet, useWindowDimensions } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { useStore } from '../store/useStore'
 import { useAuth } from '../context/AuthContext'
-import { CATALOG, CATEGORIES } from '../catalog'
+import { useAppTheme } from '../context/SettingsContext'
+import { CATALOG, CATEGORIES, storeFor } from '../catalog'
 import { formatPrice } from '../lib/format'
 import { promptAuthRequired } from '../lib/authGate'
 import Sheet from './ui/Sheet'
 import Chip from './ui/Chip'
-import { colors, radius, spacing, shadow, type, fonts } from '../theme/theme'
+import { spacing } from '../theme/theme'
 import { scale, moderateScale } from '../theme/responsive'
 
 // Tarjetas de ~110px de ancho como referencia: en un celular angosto da 3
@@ -21,6 +22,8 @@ export default function CatalogSheet({ open, onClose }) {
   const addFurniture = useStore((s) => s.addFurniture)
   const { isAuthenticated } = useAuth()
   const navigation = useNavigation()
+  const { colors, type, radius, shadow, fonts } = useAppTheme()
+  const styles = useMemo(() => makeStyles(colors, type, radius, shadow, fonts), [colors, type, radius, shadow, fonts])
   const [cat, setCat] = useState('Todos')
   const items = cat === 'Todos' ? CATALOG : CATALOG.filter((i) => i.cat === cat)
   const { width } = useWindowDimensions()
@@ -56,6 +59,9 @@ export default function CatalogSheet({ open, onClose }) {
             <View style={styles.cardEmojiWrap}>
               <Text style={styles.cardEmoji}>{item.emoji}</Text>
             </View>
+            <Text style={styles.cardStore} numberOfLines={1}>
+              {storeFor(item.type)}
+            </Text>
             <Text style={styles.cardName} numberOfLines={1}>
               {item.name}
             </Text>
@@ -82,33 +88,36 @@ export default function CatalogSheet({ open, onClose }) {
   )
 }
 
-const styles = StyleSheet.create({
-  chips: { paddingHorizontal: spacing(5), gap: spacing(2), paddingVertical: spacing(3) },
-  grid: { paddingHorizontal: spacing(4), paddingBottom: spacing(8), gap: spacing(3) },
-  row: { gap: spacing(3) },
-  card: {
-    flex: 1,
-    aspectRatio: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing(2),
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadow.sm,
-  },
-  cardPressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
-  cardEmojiWrap: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardEmoji: { fontSize: moderateScale(22) },
-  cardName: { ...type.caption, color: colors.text, textAlign: 'center', paddingHorizontal: 4 },
-  cardPrice: { fontSize: moderateScale(11), fontFamily: fonts.bold, color: colors.primaryDark ?? colors.primary },
-  cardPriceLocked: { fontSize: moderateScale(10.5), color: colors.textFaint },
-})
+const makeStyles = (colors, type, radius, shadow, fonts) =>
+  StyleSheet.create({
+    chips: { paddingHorizontal: spacing(5), gap: spacing(2), paddingVertical: spacing(3) },
+    grid: { paddingHorizontal: spacing(4), paddingBottom: spacing(8), gap: spacing(3) },
+    row: { gap: spacing(3) },
+    card: {
+      flex: 1,
+      minHeight: 118,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing(1.5),
+      paddingVertical: spacing(3),
+      backgroundColor: colors.surface,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      ...shadow.sm,
+    },
+    cardPressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
+    cardEmojiWrap: {
+      width: scale(44),
+      height: scale(44),
+      borderRadius: radius.pill,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cardEmoji: { fontSize: moderateScale(22) },
+    cardStore: { fontSize: moderateScale(9), fontFamily: fonts.semiBold, color: colors.textFaint, textTransform: 'uppercase', letterSpacing: 0.3 },
+    cardName: { ...type.caption, color: colors.text, textAlign: 'center', paddingHorizontal: 4 },
+    cardPrice: { fontSize: moderateScale(11), fontFamily: fonts.bold, color: colors.primaryDark ?? colors.primary },
+    cardPriceLocked: { fontSize: moderateScale(10.5), color: colors.textFaint },
+  })

@@ -106,5 +106,5 @@ const styles = StyleSheet.create({
   submit: { marginTop: spacing(2) },
   linkWrap: { alignItems: 'center', marginTop: spacing(1) },
   link: { color: colors.textMuted, fontSize: moderateScale(13.5), fontFamily: fonts.regular },
-  linkStrong: { color: colors.primary, fontFamily: fonts.bold },
+  linkStrong: { color: colors.primaryDark, fontFamily: fonts.bold },
 })

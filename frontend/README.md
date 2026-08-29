@@ -1,4 +1,4 @@
-# Mosk — App móvil (React Native / Expo)
+# Mosk.space — App móvil (React Native / Expo)
 
 Editor de interiores en 3D para celular, hecho con **Expo + React Native**
 y `@react-three/fiber` (React Three Fiber) sobre `expo-gl`. Es la versión
